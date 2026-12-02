@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { buildMatchingInputs } from "../services/matching/fromRows.js";
 import { runQuestDrop } from "../services/matching/index.js";

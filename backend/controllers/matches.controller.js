@@ -18,6 +18,7 @@ async function respond(req, res, accepted) {
   if (result.error === "not_found") return res.status(404).json({ error: "Match not found" });
   if (result.error === "not_pending") return res.status(409).json({ error: "This quest is no longer open" });
   if (result.error === "already_answered") return res.status(409).json({ error: "You already answered this quest" });
+  if (result.error) throw new Error(`Unexpected respond_to_match error: ${result.error}`);
   res.json({ status: result.status }); // "active" means the chat can open
 }
  

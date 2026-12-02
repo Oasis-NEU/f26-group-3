@@ -1,5 +1,5 @@
-// Run with `npm test` (uses Node's built-in test runner, no dependencies).
-import { test } from "node:test";
+// Run with `npm test` (vitest).
+import { test } from "vitest";
 import assert from "node:assert/strict";
 
 import { makeConfig } from "../services/matching/config.js";
