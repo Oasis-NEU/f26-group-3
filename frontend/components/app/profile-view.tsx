@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MatchingPrefsSection } from "@/components/app/matching-prefs-section";
 import { MissingProfile } from "@/components/app/missing-profile";
 import { useMe } from "@/components/app/profile-gate";
 import { ProfileForm } from "@/components/app/profile-form";
@@ -70,6 +71,8 @@ export function ProfileView() {
             </div>
           ))}
         </dl>
+
+        <MatchingPrefsSection interests={profile.interests} />
       </div>
     </div>
   );
