@@ -1,10 +1,10 @@
 // Synthetic users + match-quality report for tuning and the demo-day data slide.
 //
-//   node src/synthetic.js            # 400 users
-//   node src/synthetic.js 1000 7     # 1000 users, seed 7
+//   node scripts/synthetic.js            # 400 users
+//   node scripts/synthetic.js 1000 7     # 1000 users, seed 7
 import { fileURLToPath } from "node:url";
-import { runQuestDrop } from "./engine.js";
-import { Campus, Category, GRAD, GroupSize, slot } from "./models.js";
+import { runQuestDrop } from "../services/matching/engine.js";
+import { Campus, Category, GRAD, GroupSize, slot } from "../services/matching/models.js";
 
 export const INTERESTS = {
   [Category.CONCERT]: Array.from({ length: 15 }, (_, i) => `concert_${String(i + 1).padStart(2, "0")}`),

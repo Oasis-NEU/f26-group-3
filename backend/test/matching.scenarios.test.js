@@ -8,7 +8,7 @@ import { passesHardFilters } from "../services/matching/filters.js";
 import { buildMatchingInputs } from "../services/matching/fromRows.js";
 import { Campus, Category, GRAD, GroupSize, makeHistory, normalizeUser } from "../services/matching/models.js";
 import { scorePair } from "../services/matching/scoring.js";
-import { makeUsers, report } from "../services/matching/synthetic.js";
+import { makeUsers, report } from "../scripts/synthetic.js";
 
 const NOW = new Date("2026-11-02T00:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -133,7 +133,7 @@ describe("hard filters: gender", () => {
   test("empty-array preference from the DB means open to anyone", () => {
     const rows = {
       users: [{ id: "a", created_at: "2026-01-01" }, { id: "b", created_at: "2026-01-01" }],
-      profiles: ["a", "b"].map((id) => ({ user_id: id, gender: id === "a" ? "woman" : "man", year: 2,
+      profiles: ["a", "b"].map((id) => ({ user_id: id, gender: id === "a" ? "woman" : "man", year: "2nd",
         campus: "boston", group_size_pref: "1on1", gender_pref: [], year_pref: [] })),
       categories: ["a", "b"].map((id) => ({ user_id: id, category: "cafe", interest_details: ["fenway"] })),
       blocks: [], members: [], matches: [],
@@ -510,38 +510,69 @@ describe("invariants on a realistic population (synthetic, many seeds)", () => {
 });
 
 describe("real database vocabulary (what the app actually stores)", () => {
-  // Profiles are saved by users.controller via validation/profile.js:
-  // gender 'non_binary' / 'prefer_not_to_say', year '1st'..'grad', interest 'night_out'.
+  // Profiles are saved via validation/profile.js: gender 'non_binary' /
+  // 'prefer_not_to_say', year '1st'..'grad', interest 'night_out'.
   const row = (id, o = {}) => ({
     user_id: id, gender: "woman", year: "2nd", campus: "boston", group_size_pref: "1on1",
     gender_pref: [], year_pref: [], ...o,
   });
-  const inputs = (profiles, category = "cafe") => buildMatchingInputs({
+  const inputs = (profiles, category = "cafe", extra = {}) => buildMatchingInputs({
     users: profiles.map((p) => ({ id: p.user_id, created_at: "2026-01-01T00:00:00Z" })),
     profiles,
     categories: profiles.map((p) => ({ user_id: p.user_id, category, interest_details: ["x"] })),
-    blocks: [], members: [], matches: [],
+    blocks: [], members: [], matches: [], ...extra,
+  });
+  const run = ({ users, history }) => runQuestDrop(users, { history, now: NOW });
+
+  test("night_out is recognised as the night category", () => {
+    expect(run(inputs([row("a"), row("b"), row("c")], "night_out")).night).toHaveLength(1);
   });
 
-  test.fails("night_out (the stored interest code) is recognised as the night category", () => {
-    const { users, history } = inputs([row("a"), row("b")], "night_out");
-    expect(runQuestDrop(users, { history, now: NOW }).night).toHaveLength(1);
+  test("first-year band applies to stored years (2 first-years + 2 seniors can't group)", () => {
+    const profiles = [row("a", { year: "1st" }), row("b", { year: "1st" }), row("c", { year: "4th" }), row("d", { year: "4th" })];
+    expect(run(inputs(profiles, "night_out")).night).toEqual([]);
   });
 
-  test.fails("string years ('1st') still get the first-year band for night plans", () => {
-    const { users, history } = inputs(
-      [row("a", { year: "1st" }), row("b", { year: "1st" }), row("c", { year: "4th" }), row("d", { year: "4th" })], "night");
-    // With working bands, 2 first-years + 2 seniors can't form a group of 3+.
-    expect(runQuestDrop(users, { history, now: NOW }).night).toEqual([]);
+  test("grad maps to the grad band", () => {
+    const { users } = inputs([row("a", { year: "grad" })]);
+    expect(users[0].year).toBe(GRAD);
   });
 
-  test.fails("year widening works with stored string years", () => {
-    const { users, history } = inputs([row("a", { year: "2nd", year_pref: ["2nd"] }), row("b", { year: "3rd" })]);
-    expect(runQuestDrop(users, { history, now: NOW }).cafe).toHaveLength(1);
+  test("year widening works with stored years", () => {
+    const [m] = run(inputs([row("a", { year_pref: ["2nd"] }), row("b", { year: "3rd" })])).cafe;
+    expect(m.notes).toEqual({ a: [WIDENED_NOTE] });
   });
 
-  test("year preferences stored as strings are honoured (strict pass)", () => {
-    const { users, history } = inputs([row("a", { year: "2nd", year_pref: ["2nd"] }), row("b", { year: "4th" })]);
-    expect(runQuestDrop(users, { history, now: NOW }).cafe).toEqual([]);
+  test("year preferences are honoured in the strict pass", () => {
+    const profiles = [row("a", { year_pref: ["2nd"] }), row("b", { year: "4th" })];
+    expect(run(inputs(profiles)).cafe).toEqual([]);
+  });
+
+  test("non_binary / prefer_not_to_say map to the engine's genders", () => {
+    const { users } = inputs([row("a", { gender: "non_binary", gender_pref: ["prefer_not_to_say", "woman"] }),
+      row("b", { gender: "prefer_not_to_say" })]);
+    expect(users.map((u) => u.gender)).toEqual(["nonbinary", "unspecified"]);
+    expect([...users[0].genderPref ?? users[0].genderPref]).toEqual(["unspecified", "woman"]);
+    expect(run({ users, history: makeHistory() }).cafe).toHaveLength(1);
+  });
+
+  test("availability rows reach the engine and show up as shared slots", () => {
+    const av = [{ user_id: "a", slot: "mon:evening" }, { user_id: "b", slot: "mon:evening" }, { user_id: "b", slot: "tue:morning" }];
+    const [m] = run(inputs([row("a"), row("b")], "cafe", { availability: av })).cafe;
+    expect(m.sharedAvailability).toEqual(["mon:evening"]);
+  });
+
+  test.each([
+    ["category", { categories: [{ user_id: "a", category: "karaoke", interest_details: [] }] }],
+    ["year", null],
+    ["gender", null],
+  ])("an unknown %s code stops the drop instead of mis-matching", (field, extra) => {
+    const bad = field === "year" ? row("a", { year: "6th" }) : field === "gender" ? row("a", { gender: "x" }) : row("a");
+    expect(() => inputs([bad], "cafe", extra ?? {})).toThrow(/Unknown/);
+  });
+
+  test("a 1on1 user is still grouped for study (group size is only a score bonus)", () => {
+    const profiles = ["a", "b", "c"].map((id) => row(id));
+    expect(run(inputs(profiles, "study")).study).toHaveLength(1);
   });
 });

@@ -109,4 +109,12 @@ describe('runDrop', () => {
     expect(repo.saveDrop).toHaveBeenCalledWith(expect.objectContaining({ cafe: [], study: [] }));
     expect(res.body).toEqual({ expired: 0, saved: 0, skipped: 0 });
   });
+
+  it('409 when another drop is saving at the same time', async () => {
+    repo.loadMatchingInputs.mockResolvedValue({ users: [], history: undefined });
+    repo.saveDrop.mockResolvedValue({ error: 'drop_in_progress' });
+    const res = fakeRes();
+    await runDrop({}, res);
+    expect(res.statusCode).toBe(409);
+  });
 });

@@ -38,5 +38,7 @@ export function requireDropSecret(req, res, next) {
 export async function runDrop(req, res) {
   const { users, history } = await repo.loadMatchingInputs();
   const drop = runQuestDrop(users, { history });
-  res.json(await repo.saveDrop(drop));
+  const result = await repo.saveDrop(drop);
+  if (result.error === "drop_in_progress") return res.status(409).json({ error: "A drop is already running" });
+  res.json(result);
 }

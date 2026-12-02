@@ -6,7 +6,7 @@ export const defaultConfig = Object.freeze({
   // --- Scoring weights (max total is about 95) ---
   wInterest: 50, // overlapping specific interests: highest weight
   wAvailability: 25,
-  wGroupSize: 10,
+  wGroupSize: 10, // only a score bonus: a "1on1" user can still land in a study/night group of 3-4
   wNewUser: 5, // per new, never-matched member
   availabilityCap: 6, // shared slots beyond this add nothing
   newUserDays: 14,

@@ -1,7 +1,7 @@
 // All database access for matching. Each function is one RPC call to a
 // Postgres function defined in db/matching_schema.sql.
 import { supabase } from "../config/supabase.js";
-import { buildMatchingInputs } from "../services/matching/fromRows.js";
+import { buildMatchingInputs, storedCategory } from "../services/matching/fromRows.js";
 
 async function rpc(name, args) {
   const { data, error } = await supabase.rpc(name, args);
@@ -17,7 +17,7 @@ export async function loadMatchingInputs() {
 /** Save a drop from runQuestDrop(). Returns { expired, saved, skipped }. */
 export async function saveDrop(drop) {
   const payload = Object.values(drop).flat().map((m) => ({
-    category: m.category,
+    category: storedCategory(m.category),
     score: m.score,
     sharedInterests: m.sharedInterests,
     members: m.memberIds.map((userId) => ({ userId, note: m.notes[userId]?.[0] ?? null })),

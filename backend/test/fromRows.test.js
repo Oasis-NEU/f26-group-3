@@ -13,7 +13,7 @@ const D = "0b6f9a52-1a7e-4c1e-9f41-000000000004";
 const rows = {
   users: [A, B, C].map((id) => ({ id, created_at: "2026-10-01T00:00:00Z" })), // D not verified
   profiles: [A, B, C, D].map((id) => ({
-    user_id: id, gender: "woman", year: 2, campus: "boston",
+    user_id: id, gender: "woman", year: "2nd", campus: "boston",
     group_size_pref: "1on1", gender_pref: [], year_pref: null,
   })),
   categories: [A, B, C, D].map((id) => ({ user_id: id, category: "cafe", interest_details: ["fenway"] })),

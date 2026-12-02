@@ -7,7 +7,7 @@ import { runQuestDrop, WIDENED_NOTE } from "../services/matching/engine.js";
 import { passesHardFilters } from "../services/matching/filters.js";
 import { Campus, Category, GroupSize, makeHistory, normalizeUser } from "../services/matching/models.js";
 import { scorePair } from "../services/matching/scoring.js";
-import { makeUsers } from "../services/matching/synthetic.js";
+import { makeUsers } from "../scripts/synthetic.js";
 
 const NOW = new Date("2026-11-02T00:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;

@@ -12,6 +12,7 @@ describe('saveDrop', () => {
     rpc.mockResolvedValue({ saved: 2 });
     await saveDrop({
       cafe: [{ category: 'cafe', score: 70, sharedInterests: ['fenway'], memberIds: ['a', 'b'], notes: { a: ['widened'] } }],
+      night: [{ category: 'night', score: 40, sharedInterests: [], memberIds: ['e', 'f', 'g'], notes: {} }],
       gym: [{ category: 'gym', score: 55, sharedInterests: [], memberIds: ['c', 'd'], notes: {} }],
       study: [],
     });
@@ -19,6 +20,8 @@ describe('saveDrop', () => {
       p_matches: [
         { category: 'cafe', score: 70, sharedInterests: ['fenway'],
           members: [{ userId: 'a', note: 'widened' }, { userId: 'b', note: null }] },
+        { category: 'night_out', score: 40, sharedInterests: [],
+          members: [{ userId: 'e', note: null }, { userId: 'f', note: null }, { userId: 'g', note: null }] },
         { category: 'gym', score: 55, sharedInterests: [],
           members: [{ userId: 'c', note: null }, { userId: 'd', note: null }] },
       ],
