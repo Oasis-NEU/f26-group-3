@@ -58,6 +58,21 @@ create table if not exists public.match_members (
   note text,
   primary key (match_id, user_id)
 );
+-- If matches / match_members / blocks already existed from an earlier schema,
+-- the create statements above did nothing, so make sure every column we use is there.
+alter table public.matches
+  add column if not exists category text check (category in ('concert', 'study', 'cafe', 'night_out', 'gym', 'dialogue')),
+  add column if not exists score numeric not null default 0,
+  add column if not exists shared_interests text[] not null default '{}',
+  add column if not exists status text not null default 'pending' check (status in ('pending', 'active', 'closed', 'expired')),
+  add column if not exists created_at timestamptz not null default now();
+alter table public.match_members
+  add column if not exists response text check (response in ('accepted', 'skipped')),
+  add column if not exists note text;
+alter table public.blocks
+  add column if not exists kind text not null default 'block' check (kind in ('block', 'report')),
+  add column if not exists created_at timestamptz not null default now();
+
 create index if not exists match_members_user_idx on public.match_members (user_id);
 create index if not exists matches_status_idx on public.matches (status);
 
